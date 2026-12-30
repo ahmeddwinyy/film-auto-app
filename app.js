@@ -120,7 +120,7 @@ async function start() {
     });
     setMsg(`اتشغّل: ${slug}. الفيلم بياخد أيام حسب رصيد الصور المجاني.`, "ok");
     $("script").value = "";
-    setTimeout(poll, 4000);
+    setTimeout(renderCurrent, 4000);
   } catch (err) {
     setMsg(err.message, "err");
   } finally {
@@ -130,35 +130,124 @@ async function start() {
 $("startBtn").onclick = start;
 
 const STAGE_AR = {
-  script: "قراءة السكريبت", intake: "التحقق", prompts: "البرومبتات", images: "الصور",
-  qa: "المراجعة", frames: "الكوادر", audio: "الصوت", voice: "فحص الصوت",
-  build: "المونتاج", release: "الرفع", ready: "جاهز",
+  script: "قراءة السكريبت", intake: "التحقق", prompts: "البرومبتات", images: "توليد الصور",
+  qa: "مراجعة الكوادر", frames: "إعادة توليد كوادر", audio: "توليد الصوت", voice: "فحص الصوت",
+  upscale: "تكبير الكوادر", build: "المونتاج", meta: "الميتاداتا", release: "رفع الفيلم",
+  ready: "جاهز", idle: "مفيش شغل", unknown: "مرحلة غير معروفة",
 };
 
-function renderStatus(s) {
-  if (!s || !s.film) { $("current").textContent = "مفيش شغل شغال دلوقتي."; return; }
-  const done = s.images_done || 0, total = s.images_total || 140;
-  const pct = Math.round((done / total) * 100);
-  $("current").innerHTML = `<strong>${s.film}</strong> — ${STAGE_AR[s.stage] || s.stage}`;
-  $("bar").style.width = pct + "%";
-  $("bar").className = "fill" + (s.state === "ready" ? " ok" : s.state === "quota" ? " warn" : "");
-  const bits = [`الصور ${done}/${total}`];
-  if (s.message) bits.push(s.message);
-  $("stageLine").textContent = bits.join(" — ");
-  if (s.download_url) {
-    $("stageLine").innerHTML += ` — <a href="${s.download_url}" target="_blank" rel="noopener">تحميل الفيلم</a>`;
-  }
+const STATE_AR = {
+  queued: "في الانتظار", in_progress: "شغال", waiting: "مستني",
+  running: "شغال", quota: "واقف — رصيد الصور خلص", retry: "مستني كوادر",
+  failed: "فشل", ready: "جاهز", success: "خلص", cancelled: "اتلغى", idle: "مفيش شغل",
+};
+
+function agoText(iso) {
+  const t = Date.parse(iso || "");
+  if (isNaN(t)) return "";
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "آخر تحديث: دلوقتي";
+  if (m < 60) return `آخر تحديث: من ${m} دقيقة`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `آخر تحديث: من ${h} ساعة`;
+  return `آخر تحديث: من ${Math.round(h / 24)} يوم`;
 }
 
-async function poll() {
-  if (!getPat()) return;
+async function rawGet(path) {
+  const pat = getPat();
+  const res = await fetch(`https://api.github.com${path}`, {
+    headers: { Authorization: `Bearer ${pat}`, Accept: "application/vnd.github.raw" },
+  });
+  return res;
+}
+
+async function latestRun() {
+  const res = await rawGet(`/repos/${REPO}/actions/workflows/${WORKFLOW}/runs?per_page=1`);
+  if (!res.ok) throw new Error(`جيت هوب رجّع ${res.status}`);
+  const data = await res.json();
+  return (data.workflow_runs || [])[0] || null;
+}
+
+async function readStatus() {
+  const res = await rawGet(`/repos/${REPO}/contents/docs/status.json?t=${Date.now()}`);
+  if (res.status === 404) return { missing: true };
+  if (!res.ok) throw new Error(`status.json رجّع ${res.status}`);
+  const text = await res.text();
+  return { data: JSON.parse(text) };
+}
+
+function row(label, value) {
+  return value === "" || value === null || value === undefined ? "" : `<li><span>${label}</span><strong>${value}</strong></li>`;
+}
+
+async function renderCurrent() {
+  const cur = $("current"), bar = $("bar"), line = $("stageLine");
+  const meta = $("currentMeta"), errEl = $("currentError"), up = $("updatedLine");
+  meta.innerHTML = ""; errEl.textContent = ""; up.textContent = "";
+
+  if (!getPat()) {
+    cur.textContent = "مش عارف — مفيش توكن.";
+    bar.style.width = "0%";
+    line.textContent = "حط التوكن في الإعدادات عشان الحالة تظهر.";
+    return;
+  }
+
+  let run = null, st = null;
+  const problems = [];
+  try { run = await latestRun(); } catch (e) { problems.push("الرن: " + e.message); }
   try {
-    // status.json lives in the private film repo; read it with the user's token.
-    const res = await fetch(`https://api.github.com/repos/${REPO}/contents/docs/status.json?t=${Date.now()}`, {
-      headers: { Authorization: `Bearer ${getPat()}`, Accept: "application/vnd.github.raw" },
-    });
-    if (res.ok) renderStatus(await res.json());
-  } catch (_) { /* offline */ }
+    const r = await readStatus();
+    if (r.missing) problems.push("ملف الحالة مش موجود في الريبو");
+    else st = r.data;
+  } catch (e) { problems.push("الحالة: " + e.message); }
+
+  if (!run && !st) {
+    cur.textContent = "مش عارف — مقدرتش أقرا الحالة من جيت هوب";
+    line.textContent = problems.join(" · ");
+    return;
+  }
+
+  const runLive = run && (run.status === "in_progress" || run.status === "queued");
+  const runFailed = run && run.status === "completed" && run.conclusion === "failure";
+  let stateWord = "";
+  if (runLive) stateWord = STATE_AR[run.status] || run.status;
+  else if (runFailed) stateWord = "فشل";
+  else if (st && st.state) stateWord = STATE_AR[st.state] || st.state;
+  else if (run) stateWord = STATE_AR[run.conclusion] || run.conclusion || run.status;
+  else stateWord = "مفيش رن";
+
+  const filmName = (st && st.film) || (run ? `رن #${run.run_number}` : "");
+  cur.innerHTML = `<strong>${filmName || "بدون اسم"}</strong> — ${stateWord}`;
+
+  const stageWord = (st && (st.stage_ar || STAGE_AR[st.stage] || st.stage)) || "";
+  if (runLive && st && st.stage === "images") line.textContent = stageWord;
+  else if (stageWord) line.textContent = stageWord;
+  else if (runLive) line.textContent = "بيبدأ...";
+  else if (runFailed) line.textContent = "الران اللي فات فشل";
+  else line.textContent = "";
+
+  const done = st ? (st.images_done || 0) : 0;
+  const total = st ? (st.images_total || 0) : 0;
+  bar.style.width = total ? Math.round((done / total) * 100) + "%" : "0%";
+  bar.className = "fill" + (st && st.state === "ready" ? " ok" : st && (st.state === "quota" || st.state === "retry") ? " warn" : "");
+
+  const rows = [
+    row("صور", total ? `${done} / ${total}` : ""),
+    row("فاضل صور", st && st.images_left ? String(st.images_left) : ""),
+    row("رصيد النهاردة", st && st.images_left_today !== undefined ? `${st.images_left_today} صورة` : ""),
+    row("أيام متوقعة", st && st.days_left ? `${st.days_left} يوم` : ""),
+    row("الرن", run ? `#${run.run_number} · ${STATE_AR[run.conclusion] || run.status}` : ""),
+  ].join("");
+  meta.innerHTML = rows;
+
+  if (st && st.error) errEl.textContent = "آخر خطأ: " + st.error;
+  else if (runFailed && !(st && st.state === "failed")) errEl.textContent = "الران فشل ومفيش سبب مسجل — شوف لوج الرن.";
+
+  const parts = [];
+  if (st && st.updated) parts.push(agoText(st.updated));
+  if (run && run.created_at) parts.push("الران اشتغل: " + agoText(run.created_at).replace("آخر تحديث: ", ""));
+  if (problems.length) parts.push(problems.join(" · "));
+  up.textContent = parts.join(" · ");
 }
 
 async function checkRepo() {
@@ -177,7 +266,7 @@ async function runSaved(slug, button) {
       body: JSON.stringify({ ref: "main", inputs: { slug, cf_account_id: cf.account, cf_api_token: cf.token } }),
     });
     setMsg(`اتشغّل ${slug}.`, "ok");
-    setTimeout(poll, 4000);
+    setTimeout(renderCurrent, 4000);
   } catch (err) {
     setMsg(err.message, "err");
   } finally {
@@ -246,7 +335,7 @@ refreshCfState();
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
-poll();
+renderCurrent();
 loadFilms();
-setInterval(poll, 10000);
+setInterval(renderCurrent, 30000);
 setInterval(loadFilms, 60000);
