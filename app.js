@@ -38,6 +38,7 @@ $("saveCf").onclick = () => {
   $("cfAccount").value = "";
   $("cfToken").value = "";
   refreshCfState();
+loadSaved();
   setMsg("إعدادات Cloudflare اتحفظت.", "ok");
 };
 $("savePat").onclick = () => {
@@ -147,6 +148,63 @@ async function poll() {
     });
     if (res.ok) renderStatus(await res.json());
   } catch (_) { /* offline */ }
+}
+
+async function runSaved(slug, button) {
+  const cf = getCf();
+  if (!cf.account || !cf.token) return setMsg("محتاج تحط مفاتيح Cloudflare في الإعدادات.", "err");
+  button.disabled = true;
+  setMsg(`بنشغّل ${slug}...`);
+  try {
+    await gh(`/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+      method: "POST",
+      body: JSON.stringify({ ref: "main", inputs: { slug, cf_account_id: cf.account, cf_api_token: cf.token } }),
+    });
+    setMsg(`اتشغّل ${slug}.`, "ok");
+    setTimeout(poll, 4000);
+  } catch (err) {
+    setMsg(err.message, "err");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function loadSaved() {
+  const list = $("saved");
+  if (!getPat()) { list.innerHTML = '<li class="hint">حط التوكن عشان تشوف الأفلام المحفوظة.</li>'; return; }
+  try {
+    const items = await gh(`/repos/${REPO}/contents/films`);
+    const films = items.filter((i) => i.type === "dir");
+    if (!films.length) { list.innerHTML = '<li class="hint">مفيش أفلام محفوظة.</li>'; return; }
+    list.innerHTML = "";
+    for (const f of films) {
+      let hasScript = false;
+      try {
+        await gh(`/repos/${REPO}/contents/films/${f.name}/script.md`);
+        hasScript = true;
+      } catch (_) { hasScript = false; }
+      const li = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = f.name;
+      li.appendChild(label);
+      if (hasScript) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ghost";
+        btn.textContent = "شغّل";
+        btn.onclick = () => runSaved(f.name, btn);
+        li.appendChild(btn);
+      } else {
+        const span = document.createElement("small");
+        span.className = "hint";
+        span.textContent = "مفيش سكريبت";
+        li.appendChild(span);
+      }
+      list.appendChild(li);
+    }
+  } catch (err) {
+    list.innerHTML = `<li class="hint">${err.message}</li>`;
+  }
 }
 
 async function loadFilms() {
