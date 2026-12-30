@@ -63,6 +63,14 @@ async function gh(path, options = {}) {
   });
   if (!res.ok) {
     const body = await res.text();
+    if (res.status === 404) {
+      throw new Error(
+        `التوكن مش شايف الريبو ${REPO}. افتح التوكن وفعّل Only select repositories واختار film-auto، ` +
+        "وتأكد إن الصلاحيات: Contents = Read and write، Actions = Read and write، Releases = Read and write."
+      );
+    }
+    if (res.status === 401) throw new Error("التوكن غلط أو منتهي. اعمله واحد جديد وحطه في الإعدادات.");
+    if (res.status === 403) throw new Error("التوكن مش عنده صلاحية كفاية للعملية دي. راجع صلاحياته.");
     throw new Error(`GitHub ${res.status}: ${body.slice(0, 200)}`);
   }
   return res.status === 204 ? {} : res.json();
@@ -80,6 +88,7 @@ async function start() {
   $("startBtn").disabled = true;
   setMsg("بنرفع السكريبت...");
   try {
+    await checkRepo();
     const slug = slugNow();
     const path = `films/inbox/${slug}.md`;
     let sha;
@@ -150,12 +159,17 @@ async function poll() {
   } catch (_) { /* offline */ }
 }
 
+async function checkRepo() {
+  await gh(`/repos/${REPO}`); // throws the Arabic message above when the token cannot see it
+}
+
 async function runSaved(slug, button) {
   const cf = getCf();
   if (!cf.account || !cf.token) return setMsg("محتاج تحط مفاتيح Cloudflare في الإعدادات.", "err");
   button.disabled = true;
   setMsg(`بنشغّل ${slug}...`);
   try {
+    await checkRepo();
     await gh(`/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
       method: "POST",
       body: JSON.stringify({ ref: "main", inputs: { slug, cf_account_id: cf.account, cf_api_token: cf.token } }),
