@@ -1,0 +1,35 @@
+:root{
+  --bg:#0f1115; --card:#171a21; --line:#262b36; --text:#e8eaf0; --muted:#9aa3b2;
+  --accent:#3f8cff; --ok:#38b26b; --warn:#e0a13a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;line-height:1.7}
+header{padding:20px 16px 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+header h1{margin:0;font-size:26px}
+.sub{margin:0;color:var(--muted);font-size:14px;flex:1 1 100%}
+main{padding:8px 16px 32px;display:grid;gap:14px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{margin:0 0 10px;font-size:17px;font-weight:600}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+textarea,input{width:100%;background:#0d1016;color:var(--text);border:1px solid var(--line);
+  border-radius:10px;padding:12px;font:inherit;font-size:15px}
+textarea{resize:vertical;min-height:180px;line-height:1.9}
+button{margin-top:12px;background:var(--accent);color:#fff;border:0;border-radius:10px;
+  padding:12px 18px;font:inherit;font-size:16px;font-weight:600;width:100%;cursor:pointer}
+button.ghost{width:auto;margin:0;background:transparent;border:1px solid var(--line);
+  color:var(--muted);padding:8px 14px;font-size:14px}
+button:disabled{opacity:.55;cursor:default}
+.hint{color:var(--muted);font-size:13px;margin:10px 0 0}
+.hidden{display:none}
+.status{font-size:15px}
+.bar{height:8px;background:#0d1016;border-radius:6px;overflow:hidden;margin-top:12px}
+.fill{height:100%;width:0;background:var(--accent);transition:width .4s ease}
+.fill.ok{background:var(--ok)}
+.fill.warn{background:var(--warn)}
+.films{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.films li{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  border-top:1px solid var(--line);padding-top:10px}
+.films li:first-child{border-top:0;padding-top:0}
+.films a{color:var(--accent);text-decoration:none;font-size:14px}
+footer{text-align:center;padding:0 16px 28px}
