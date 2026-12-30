@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>السوكي — إنتاج الأفلام</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <h1>السوكي</h1>
+    <button id="settingsBtn" class="ghost" type="button">إعدادات</button>
+  </div>
+  <p class="sub">حط السكريبت، دوس، والفيلم يطلع.</p>
+</header>
+
+<section id="settings" class="card hidden">
+  <h2>الإعدادات</h2>
+  <label for="pat">GitHub token (fine-grained: contents + actions + releases write)</label>
+  <input id="pat" type="password" autocomplete="off" placeholder="github_pat_...">
+  <p class="hint">بيتخزن في المتصفح بس (localStorage)، ومش بيتبعت لأي مكان غير GitHub.</p>
+  <button id="savePat" type="button">حفظ</button>
+  <p id="patState" class="hint"></p>
+</section>
+
+<main>
+  <section class="card">
+    <h2>سكريبت جديد</h2>
+    <label for="script">السكريبت (١٠ مشاهد × ١٤ سطر)</label>
+    <textarea id="script" rows="14" placeholder="اكتب أو الزق السكريبت هنا..."></textarea>
+    <button id="startBtn" type="button">ابدأ الإنتاج</button>
+    <p id="msg" class="hint"></p>
+  </section>
+
+  <section class="card">
+    <h2>الفيلم الحالي</h2>
+    <div id="current" class="status">مفيش شغل شغال دلوقتي.</div>
+    <div class="bar"><div id="bar" class="fill"></div></div>
+    <p id="stageLine" class="hint"></p>
+  </section>
+
+  <section class="card">
+    <h2>الأفلام الجاهزة</h2>
+    <ul id="films" class="films"><li class="hint">بتتحميل...</li></ul>
+  </section>
+</main>
+
+<footer><p class="hint">مفيش يوتيوب. مفيش سيرفر. الفيلم بينزل من جيت هوب.</p></footer>
+<script src="app.js"></script>
+</body>
+</html>
