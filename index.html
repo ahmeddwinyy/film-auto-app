@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>السوكي — إنتاج الأفلام</title>
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="السوكي">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,6 +27,16 @@
   <p class="hint">بيتخزن في المتصفح بس (localStorage)، ومش بيتبعت لأي مكان غير GitHub.</p>
   <button id="savePat" type="button">حفظ</button>
   <p id="patState" class="hint"></p>
+
+  <hr class="sep">
+  <h2>Cloudflare</h2>
+  <label for="cfAccount">CF_ACCOUNT_ID</label>
+  <input id="cfAccount" type="text" autocomplete="off" placeholder="32 حرف hex">
+  <label for="cfToken" class="mt">CF_API_TOKEN</label>
+  <input id="cfToken" type="password" autocomplete="off" placeholder="توكن Workers AI">
+  <p class="hint">بيتحفظوا في المتصفح، وبيتبعتوا مع كل تشغيل. خليهم في مكان آمن.</p>
+  <button id="saveCf" type="button">حفظ Cloudflare</button>
+  <p id="cfState" class="hint"></p>
 </section>
 
 <main>

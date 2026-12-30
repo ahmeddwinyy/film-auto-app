@@ -12,12 +12,34 @@ function setMsg(text, kind) {
   el.style.color = kind === "err" ? "#ff7b72" : kind === "ok" ? "#38b26b" : "";
 }
 
+const getCf = () => ({
+  account: localStorage.getItem("cf_account") || "",
+  token: localStorage.getItem("cf_token") || "",
+});
+
+function refreshCfState() {
+  const cf = getCf();
+  $("cfState").textContent = cf.account && cf.token
+    ? `محفوظ (${cf.account.slice(0, 8)}…)`
+    : "محتاج الحساب والتوكن.";
+}
+
 function refreshPatState() {
   const pat = getPat();
   $("patState").textContent = pat ? `محفوظ (${pat.slice(0, 10)}…)` : "مفيش توكن محفوظ.";
 }
 
 $("settingsBtn").onclick = () => $("settings").classList.toggle("hidden");
+$("saveCf").onclick = () => {
+  const account = $("cfAccount").value.trim();
+  const token = $("cfToken").value.trim();
+  if (account) localStorage.setItem("cf_account", account);
+  if (token) localStorage.setItem("cf_token", token);
+  $("cfAccount").value = "";
+  $("cfToken").value = "";
+  refreshCfState();
+  setMsg("إعدادات Cloudflare اتحفظت.", "ok");
+};
 $("savePat").onclick = () => {
   const v = $("pat").value.trim();
   if (v) localStorage.setItem("gh_pat", v);
@@ -73,9 +95,16 @@ async function start() {
       }),
     });
     setMsg("بنشغّل الإنتاج...");
+    const cf = getCf();
+    if (!cf.account || !cf.token) {
+      throw new Error("محتاج تحط CF_ACCOUNT_ID و CF_API_TOKEN في الإعدادات الأول.");
+    }
     await gh(`/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
       method: "POST",
-      body: JSON.stringify({ ref: "main", inputs: { slug } }),
+      body: JSON.stringify({
+        ref: "main",
+        inputs: { slug, cf_account_id: cf.account, cf_api_token: cf.token },
+      }),
     });
     setMsg(`اتشغّل: ${slug}. الفيلم بياخد أيام حسب رصيد الصور المجاني.`, "ok");
     $("script").value = "";
@@ -139,6 +168,10 @@ async function loadFilms() {
 }
 
 refreshPatState();
+refreshCfState();
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
 poll();
 loadFilms();
 setInterval(poll, 10000);

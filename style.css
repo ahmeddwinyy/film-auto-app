@@ -33,3 +33,6 @@ button:disabled{opacity:.55;cursor:default}
 .films li:first-child{border-top:0;padding-top:0}
 .films a{color:var(--accent);text-decoration:none;font-size:14px}
 footer{text-align:center;padding:0 16px 28px}
+
+.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
+.mt{margin-top:12px}
