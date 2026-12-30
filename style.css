@@ -36,3 +36,8 @@ footer{text-align:center;padding:0 16px 28px}
 
 .sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 .mt{margin-top:12px}
+
+
+.err { color: #ff7b72; }
+.films.meta li { display: flex; justify-content: space-between; gap: 8px; }
+.films.meta li strong { font-weight: 600; }
