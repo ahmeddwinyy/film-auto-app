@@ -2,7 +2,6 @@ const REPO = "ahmeddwinyy/film-auto";
 const OWNER = REPO.split("/")[0];
 const NAME = REPO.split("/")[1];
 const WORKFLOW = "app.yml";
-const STATUS_URL = `https://${OWNER.toLowerCase()}.github.io/${NAME}/status.json`;
 
 const $ = (id) => document.getElementById(id);
 const getPat = () => localStorage.getItem("gh_pat") || "";
@@ -111,8 +110,12 @@ function renderStatus(s) {
 }
 
 async function poll() {
+  if (!getPat()) return;
   try {
-    const res = await fetch(STATUS_URL + "?t=" + Date.now());
+    // status.json lives in the private film repo; read it with the user's token.
+    const res = await fetch(`https://api.github.com/repos/${REPO}/contents/docs/status.json?t=${Date.now()}`, {
+      headers: { Authorization: `Bearer ${getPat()}`, Accept: "application/vnd.github.raw" },
+    });
     if (res.ok) renderStatus(await res.json());
   } catch (_) { /* offline */ }
 }
