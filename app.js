@@ -19,14 +19,17 @@ const getCf = () => ({
 
 function refreshCfState() {
   const cf = getCf();
+  if (cf.account) $("cfAccount").value = cf.account;
+  if (cf.token) $("cfToken").value = cf.token;
   $("cfState").textContent = cf.account && cf.token
-    ? `محفوظ (${cf.account.slice(0, 8)}…)`
+    ? "✔ الحساب محفوظ · ✔ التوكن محفوظ"
     : "محتاج الحساب والتوكن.";
 }
 
 function refreshPatState() {
   const pat = getPat();
-  $("patState").textContent = pat ? `محفوظ (${pat.slice(0, 10)}…)` : "مفيش توكن محفوظ.";
+  if (pat) $("pat").value = pat;
+  $("patState").textContent = pat ? "✔ توكن GitHub محفوظ" : "مفيش توكن محفوظ.";
 }
 
 $("settingsBtn").onclick = () => $("settings").classList.toggle("hidden");
@@ -44,9 +47,8 @@ loadSaved();
 $("savePat").onclick = () => {
   const v = $("pat").value.trim();
   if (v) localStorage.setItem("gh_pat", v);
-  $("pat").value = "";
   refreshPatState();
-  setMsg("اتحفظ.", "ok");
+  setMsg(v ? "✔ توكن GitHub اتحفظ." : "✖ خانة التوكن فاضية.", v ? "ok" : "err");
 };
 
 async function gh(path, options = {}) {
